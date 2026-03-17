@@ -18,6 +18,8 @@ yolov7
 traced_model.pt
 GroundingDINO
 habitat-lab
+habitat-lab-0.3.1/
+habitat-lab-0.3.1.zip
 
 # src/planner/utils/lkh_mtsp_solver/LKH/LKH
 # src/planner/utils/lkh_mtsp_solver/LKH/SRC/OBJ/*.o

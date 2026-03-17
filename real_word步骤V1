@@ -48,9 +48,12 @@ rostopic pub -1 /detector/label std_msgs/String "data: 'chair'"
 rostopic pub -1 /detector/label std_msgs/String "data: 'plant'"
 
 
-
+自动：
 python real_world_test_example/real_world_test_limo.py
-python real_world_test_example/real_world_test_limo.py _auto_label:=bottle
+python real_world_test_example/real_world_test_limo.py chair
+python real_world_test_example/real_world_test_limo.py tv
+python real_world_test_example/real_world_test_limo.py plant
+python real_world_test_example/real_world_test_limo.py sofa
 
 
 
@@ -65,6 +68,6 @@ rostopic hz /habitat/camera_rgb
 rostopic hz /habitat/camera_depth
 
 
-rosrun ... real_world_test_limo.py _auto_label:=table
+
 
 

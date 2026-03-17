@@ -230,7 +230,7 @@ TrajPlannerResult ExplorationFSMReal::callTrajectoryPlanner()
   double goal_yaw = 0.0;
   auto path = expl_manager_->ed_->next_best_path_;
   selectLocalTarget(fd_->start_pt_.head(2), path, 4.0, goal_pos, goal_yaw);
-
+   // 小车停止距离阈值
   // Check if reached object
   if (fd_->final_result_ == FINAL_RESULT::SEARCH_OBJECT &&
       (fd_->start_pt_.head(2) - goal_pos).norm() < 0.25) {

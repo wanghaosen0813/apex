@@ -2,8 +2,8 @@
 # Physical parameters
 # max_vel: 0.5
 # max_acc: 2.0
-max_vel: 0.7
-ax_acc: 1.0
+max_vel: 0.5
+max_acc: 1.0
 max_domega: 1.0
 zoom_omega: 0.25
 max_cur: 10.0

@@ -30,6 +30,58 @@ from basic_utils.object_point_cloud_utils.object_point_cloud import (
     get_object_point_cloud,
 )
 
+SUPPORTED_TARGET_ALIASES = {
+    "chair": "chair",
+    "tv": "tv",
+    "plant": "potted plant",
+    "potted plant": "potted plant",
+    "sofa": "couch",
+    "couch": "couch",
+}
+CLI_AUTO_LABEL = None
+
+
+def normalize_target_label(label):
+    normalized = SUPPORTED_TARGET_ALIASES.get(str(label).strip().lower())
+    if normalized is None:
+        supported = ", ".join(["chair", "tv", "plant", "sofa"])
+        raise ValueError(
+            f"Unsupported target label '{label}'. Supported targets: {supported}."
+        )
+    return normalized
+
+
+def extract_cli_target_label(argv):
+    selected_label = None
+    cleaned_argv = [argv[0]]
+    idx = 1
+
+    while idx < len(argv):
+        arg = argv[idx]
+
+        if arg in ("--target", "--label", "-t"):
+            if idx + 1 >= len(argv):
+                raise ValueError(f"{arg} requires a target label.")
+            selected_label = normalize_target_label(argv[idx + 1])
+            idx += 2
+            continue
+
+        # Keep ROS remapping / Hydra override arguments untouched.
+        if ":=" in arg or "=" in arg or arg.startswith("-"):
+            cleaned_argv.append(arg)
+            idx += 1
+            continue
+
+        lowered = arg.strip().lower()
+        if lowered in SUPPORTED_TARGET_ALIASES and selected_label is None:
+            selected_label = normalize_target_label(arg)
+        else:
+            cleaned_argv.append(arg)
+        idx += 1
+
+    return selected_label, cleaned_argv
+
+
 def extract_pose_from_odom(odom_msg):
     """
     Extract GPS (position) and compass (yaw) from standard ROS Odometry for Habitat compatibility.
@@ -164,6 +216,8 @@ class RealWorldNodeLimo:
         self.initial_spin_pub_wait = float(rospy.get_param("~initial_spin_pub_wait", 2.0))
         self.auto_start_enabled = rospy.get_param("~auto_start_enabled", True)
         self.auto_label = rospy.get_param("~auto_label", "chair")
+        if CLI_AUTO_LABEL is not None:
+            self.auto_label = CLI_AUTO_LABEL
         self.auto_trigger_timeout = float(rospy.get_param("~auto_trigger_timeout", 10.0))
         self.auto_trigger_retry_sec = float(rospy.get_param("~auto_trigger_retry_sec", 0.5))
 
@@ -529,4 +583,9 @@ def main(cfg: DictConfig):
     node.run()
 
 if __name__ == "__main__":
+    try:
+        CLI_AUTO_LABEL, sys.argv = extract_cli_target_label(sys.argv)
+    except ValueError as exc:
+        print(exc)
+        sys.exit(2)
     main()
