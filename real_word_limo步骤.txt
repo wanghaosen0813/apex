@@ -1,0 +1,92 @@
+ApexNav LIMO 实机部署步骤（压缩图像版）
+
+说明：以下步骤默认已在小车和 PC 的 ~/.bashrc 中配置好 ROS 网络变量（ROS_MASTER_URI、ROS_IP、ROS_HOSTNAME）。
+
+1. 小车端启动基础服务
+1.1 终端A：配置 ROS 网络并启动 master
+roscore
+
+1.2 终端B：启动底盘驱动
+roslaunch limo_base limo_base.launch
+
+1.3 终端C：启动 Astra 相机
+roslaunch astra_camera dabai_u3.launch
+
+1.4 终端D：发布 RGB 压缩话题
+rosrun image_transport republish raw in:=/camera/color/image_raw compressed out:=/camera/color/image_raw
+
+1.5 终端E：发布 Depth 压缩话题
+rosrun image_transport republish raw in:=/camera/depth/image_raw compressedDepth out:=/camera/depth/image_raw
+
+2. PC 端启动 VLM 服务（4 个终端）
+2.1 终端G
+cd /home/whs/wanghaosen/code/ApexNav
+conda activate apexnav
+python -m vlm.detector.grounding_dino --port 12181
+
+2.2 终端H
+cd /home/whs/wanghaosen/code/ApexNav
+conda activate apexnav
+python -m vlm.itm.blip2itm --port 12182
+
+2.3 终端I
+cd /home/whs/wanghaosen/code/ApexNav
+conda activate apexnav
+python -m vlm.segmentor.sam --port 12183
+
+2.4 终端J
+cd /home/whs/wanghaosen/code/ApexNav
+conda activate apexnav
+python -m vlm.detector.yolov7 --port 12184
+
+3. 启动 ApexNav 规划与控制
+3.1 终端K：启动规划
+cd /home/whs/wanghaosen/code/ApexNav
+source ./devel/setup.bash
+roslaunch exploration_manager exploration_traj.launch \
+	is_real_world:=true \
+	odom_topic:=/habitat/odom \
+	sensor_pose_topic:=/habitat/sensor_pose \
+	depth_topic:=/habitat/camera_depth \
+	fx:=478.223999 fy:=478.223999 \
+	cx:=326.556854 cy:=197.689438
+
+3.2 终端L：RViz 可视化
+cd /home/whs/wanghaosen/code/ApexNav
+source ./devel/setup.bash
+roslaunch exploration_manager rviz_traj.launch
+
+4. PC 端启动桥接节点
+4.1 终端F：配置 ROS 网络并进入工程
+cd /home/whs/wanghaosen/code/ApexNav
+conda activate apexnav
+source ./devel/setup.bash
+
+4.2 启动桥接节点（默认使用压缩输入）
+python real_world_test_example/real_world_test_limo.py
+
+5. 发布目标标签
+rostopic pub -1 /detector/label std_msgs/String "data: 'chair'"
+
+6. 快速自检
+6.1 小车端压缩输入是否正常
+rostopic hz /camera/color/image_raw/compressed
+rostopic hz /camera/depth/image_raw/compressedDepth
+rostopic hz /odom
+
+6.2 桥接输出是否正常
+rostopic hz /habitat/camera_rgb
+rostopic hz /habitat/camera_depth
+rostopic hz /habitat/odom
+rostopic hz /habitat/sensor_pose
+
+6.3 算法输出是否正常
+rostopic hz /detector/clouds_with_scores
+rostopic hz /planning/trajectory
+rostopic hz /cmd_vel
+
+7. 常见问题
+7.1 rostopic 看不到 /habitat/*：优先检查 PC 终端的 ROS_MASTER_URI 和 ROS_IP 是否指向小车。
+7.2 若 detect 报 depth decode 失败：确认使用的是 /camera/depth/image_raw/compressedDepth 而不是手工拼接的其他后缀。
+7.3 若一直 waiting for target label：手动发布 /detector/label 后再观察检测输出。
+7.4 若 color/depth 分辨率不一致（例如 640x480 vs 640x400）：当前桥接节点会自动将 RGB 缩放到 depth 分辨率以保证 mask-depth 对齐。

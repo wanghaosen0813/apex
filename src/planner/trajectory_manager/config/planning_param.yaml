@@ -1,18 +1,24 @@
 ######################## car model ########################
 # Physical parameters
-max_vel: 0.5
-max_acc: 2.0
+# max_vel: 0.5
+# max_acc: 2.0
+max_vel: 0.7
+ax_acc: 1.0
 max_domega: 1.0
 zoom_omega: 0.25
 max_cur: 10.0
 
 # Wheelbase
-wheel_base: 0.14
+# wheel_base: 0.14
+wheel_base: 0.2
 
 # Vehicle dimensions
-length: 0.16
-width: 0.16
-height: 0.20
+# length: 0.16
+# width: 0.16
+# height: 0.20
+length: 0.33
+width: 0.24
+height: 0.26
 
 ######################## kinoastar ########################
 # A* oneshot curvature

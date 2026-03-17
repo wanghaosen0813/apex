@@ -14,10 +14,69 @@
 #include <plan_env/map_ros.h>
 #include <path_searching/kino_astar.h>
 #include <trajectory_manager/optimizer.h>
+#include <limits>
 
 using namespace Eigen;
 
 namespace apexnav_planner {
+
+namespace {
+
+bool projectGoalToNearestFreeCell(const SDFMap2D::Ptr& sdf_map, const Eigen::Vector2d& raw_goal,
+    Eigen::Vector2d& projected_goal)
+{
+  if (!sdf_map) {
+    return false;
+  }
+
+  Eigen::Vector2i center_idx;
+  sdf_map->posToIndex(raw_goal, center_idx);
+  sdf_map->boundIndex(center_idx);
+
+  Eigen::Vector2d center_pos;
+  sdf_map->indexToPos(center_idx, center_pos);
+  if (!sdf_map->getInflateOccupancy(center_idx)) {
+    projected_goal = center_pos;
+    return true;
+  }
+
+  const double search_radius = 1.2;
+  const int max_ring = std::max(1, static_cast<int>(std::ceil(search_radius / sdf_map->getResolution())));
+  double best_dist = std::numeric_limits<double>::infinity();
+  bool found = false;
+
+  for (int ring = 1; ring <= max_ring; ++ring) {
+    for (int dx = -ring; dx <= ring; ++dx) {
+      for (int dy = -ring; dy <= ring; ++dy) {
+        if (std::abs(dx) != ring && std::abs(dy) != ring) {
+          continue;
+        }
+
+        Eigen::Vector2i idx = center_idx + Eigen::Vector2i(dx, dy);
+        if (!sdf_map->isInMap(idx) || sdf_map->getInflateOccupancy(idx)) {
+          continue;
+        }
+
+        Eigen::Vector2d candidate;
+        sdf_map->indexToPos(idx, candidate);
+        const double dist = (candidate - raw_goal).squaredNorm();
+        if (dist < best_dist) {
+          best_dist = dist;
+          projected_goal = candidate;
+          found = true;
+        }
+      }
+    }
+
+    if (found) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+}  // namespace
 
 ExplorationManager::~ExplorationManager() = default;
 
@@ -666,6 +725,25 @@ bool ExplorationManager::planTrajectory(
   Vector3d control = ctrl;
   goal_state = end;
   current_state = start;
+
+  Eigen::Vector2d goal_pos = goal_state.head(2);
+  if (!sdf_map_->isInMap(goal_pos)) {
+    ROS_WARN("[ExplorationManager] Goal is out of map: (%.2f, %.2f)", goal_pos(0), goal_pos(1));
+    return false;
+  }
+
+  if (sdf_map_->getInflateOccupancy(goal_pos)) {
+    Eigen::Vector2d projected_goal;
+    if (!projectGoalToNearestFreeCell(sdf_map_, goal_pos, projected_goal)) {
+      ROS_WARN("[ExplorationManager] Goal is occupied and no nearby free cell found: (%.2f, %.2f)",
+          goal_pos(0), goal_pos(1));
+      return false;
+    }
+    goal_state(0) = projected_goal(0);
+    goal_state(1) = projected_goal(1);
+    ROS_WARN("[ExplorationManager] Goal occupied, projected to nearest free cell: (%.2f, %.2f)",
+        projected_goal(0), projected_goal(1));
+  }
 
   // Kinodynamic A* search
   kinoastar_->reset();

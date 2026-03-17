@@ -2,7 +2,6 @@
 #include <exploration_manager/exploration_fsm_traj.h>
 #include <exploration_manager/exploration_data.h>
 #include <vis_utils/planning_visualization.h>
-#include <geometry_msgs/PoseWithCovarianceStamped.h>
 #include <tf/transform_datatypes.h>
 
 namespace apexnav_planner {
@@ -37,7 +36,8 @@ void ExplorationFSMReal::init(ros::NodeHandle& nh)
   /* ROS Subscriber */
   trigger_sub_ =
       nh.subscribe("/move_base_simple/goal", 10, &ExplorationFSMReal::triggerCallback, this);
-  goal_sub_ = nh.subscribe("/initialpose", 10, &ExplorationFSMReal::goalCallback, this);
+  goal_sub_ =
+      nh.subscribe("/move_base_simple/goal", 10, &ExplorationFSMReal::goalCallback, this);
   odom_sub_ = nh.subscribe("/odom_world", 10, &ExplorationFSMReal::odometryCallback, this);
   confidence_threshold_sub_ = nh.subscribe(
       "/detector/confidence_threshold", 10, &ExplorationFSMReal::confidenceThresholdCallback, this);
@@ -498,13 +498,13 @@ void ExplorationFSMReal::confidenceThresholdCallback(const std_msgs::Float64Cons
   ROS_INFO("[Real] Confidence threshold set to: %.2f", msg->data);
 }
 
-void ExplorationFSMReal::goalCallback(const geometry_msgs::PoseWithCovarianceStamped::ConstPtr& msg)
+void ExplorationFSMReal::goalCallback(const geometry_msgs::PoseStampedConstPtr& msg)
 {
-  double x = msg->pose.pose.position.x;
-  double y = msg->pose.pose.position.y;
+  double x = msg->pose.position.x;
+  double y = msg->pose.position.y;
 
-  tf::Quaternion q(msg->pose.pose.orientation.x, msg->pose.pose.orientation.y,
-      msg->pose.pose.orientation.z, msg->pose.pose.orientation.w);
+  tf::Quaternion q(msg->pose.orientation.x, msg->pose.orientation.y, msg->pose.orientation.z,
+      msg->pose.orientation.w);
 
   double roll, pitch, yaw;
   tf::Matrix3x3(q).getRPY(roll, pitch, yaw);

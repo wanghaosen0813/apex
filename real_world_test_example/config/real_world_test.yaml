@@ -18,11 +18,15 @@ llm:
     ollama: 'qwen3:8b'
 
 habitat_sensor:
+  #camera_min_depth: 0.0
+  #camera_max_depth: 5.0
+  #camera_height: 0.88
   camera_min_depth: 0.0
-  camera_max_depth: 5.0
-  camera_height: 0.88
-  hfov: 79
-  height: 480
+  camera_max_depth: 3.0
+  camera_height: 0.16
+  # Based on /camera/depth/camera_info: fx=fy=478.223999, width=640 => hfov ~= 67.5 deg
+  hfov: 67.5
+  height: 400
   width: 640
 
 
@@ -36,8 +40,8 @@ habitat:
             position: [0.0, 0.88, 0.0]
             min_depth: 0.0
             max_depth: 5.0
-            hfov: 79
-            height: 480
+            hfov: 67.5
+            height: 400
             width: 640
 
 record_file_name: "record.txt"

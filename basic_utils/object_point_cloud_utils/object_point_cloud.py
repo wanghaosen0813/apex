@@ -34,12 +34,22 @@ def get_object_point_cloud(cfg, observations, object_masks_list):
     x = observations["gps"][2]
     camera_yaw = observations["compass"][0].item()
     cfg_depth_sensor = cfg.habitat.simulator.agents.main_agent.sim_sensors.depth_sensor
-    camera_height = cfg_depth_sensor.position[1]
-    camera_min_depth = cfg_depth_sensor.min_depth
-    camera_max_depth = cfg_depth_sensor.max_depth
-    hfov = cfg_depth_sensor["hfov"]
-    height = cfg_depth_sensor["height"]
-    width = cfg_depth_sensor["width"]
+
+    # Prefer real-world overrides when available.
+    if hasattr(cfg, "habitat_sensor"):
+        camera_height = cfg.habitat_sensor.camera_height
+        camera_min_depth = cfg.habitat_sensor.camera_min_depth
+        camera_max_depth = cfg.habitat_sensor.camera_max_depth
+        hfov = cfg.habitat_sensor.hfov
+        height = cfg.habitat_sensor.height
+        width = cfg.habitat_sensor.width
+    else:
+        camera_height = cfg_depth_sensor.position[1]
+        camera_min_depth = cfg_depth_sensor.min_depth
+        camera_max_depth = cfg_depth_sensor.max_depth
+        hfov = cfg_depth_sensor["hfov"]
+        height = cfg_depth_sensor["height"]
+        width = cfg_depth_sensor["width"]
     fx = width / (2 * math.tan(hfov * np.pi / 360.0))
     fy = height / (2 * math.tan(hfov / width * height * np.pi / 360.0))
     for object_mask in object_masks_list:

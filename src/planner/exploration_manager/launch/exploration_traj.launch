@@ -9,11 +9,17 @@
   <arg name="is_real_world" default="true"/>
 
   <!-- topic of your odometry such as VIO or LIO -->
-  <arg name="odom_topic" value="/habitat/odom" />
+  <arg name="odom_topic" default="/habitat/odom" />
   <!-- transform of camera frame in the world frame -->
-  <arg name="sensor_pose_topic" value="/habitat/sensor_pose"/>
+  <arg name="sensor_pose_topic" default="/habitat/sensor_pose"/>
   <!-- depth image, 640x480 by default -->
-  <arg name="depth_topic" value="/habitat/camera_depth"/>
+  <arg name="depth_topic" default="/habitat/camera_depth"/>
+
+  <!-- camera intrinsics, override with your real camera_info values -->
+  <arg name="cx" default="320"/>
+  <arg name="cy" default="240"/>
+  <arg name="fx" default="388.1910413097385"/>
+  <arg name="fy" default="422.0475153598262"/>
 
   <!-- TODO: Load real-world specific configuration -->
   <!-- <rosparam file="$(find exploration_manager)/config/real_world_params.yaml" command="load" /> -->
@@ -30,11 +36,11 @@
     <arg name="sensor_pose_topic_" value="$(arg sensor_pose_topic)"/>
     <arg name="depth_topic_" value="$(arg depth_topic)"/>
 
-    <!-- intrinsic params of the depth camera - TODO: update for your camera -->
-    <arg name="cx_" value="320"/>
-    <arg name="cy_" value="240"/>
-    <arg name="fx_" value="388.1910413097385"/>
-    <arg name="fy_" value="422.0475153598262"/>
+    <!-- intrinsic params of the depth camera -->
+    <arg name="cx_" value="$(arg cx)"/>
+    <arg name="cy_" value="$(arg cy)"/>
+    <arg name="fx_" value="$(arg fx)"/>
+    <arg name="fy_" value="$(arg fy)"/>
   </include>
 
   <!-- Trajectory server for real robot control -->
